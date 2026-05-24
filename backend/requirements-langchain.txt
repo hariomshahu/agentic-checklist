@@ -1,0 +1,7 @@
+# Extra dependencies for the LangChain implementation in app/agent_langchain.py.
+# Install on top of the base requirements:
+#     pip install -r requirements.txt -r requirements-langchain.txt
+
+langchain>=0.3
+langchain-core>=0.3
+langchain-openai>=0.2
