@@ -51,7 +51,7 @@ export function TaskForm({ loading, onSubmit }: Props) {
               type="url"
               value={url}
               onChange={(e) => updateUrl(idx, e.target.value)}
-              placeholder="https://www.notion.so/... or https://docs.google.com/document/..."
+              placeholder="https://www.notion.so/... | https://app.notion.com/p/... | https://docs.google.com/document/..."
               disabled={loading}
             />
             <button

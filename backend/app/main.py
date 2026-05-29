@@ -75,8 +75,9 @@ async def evaluate(req: EvaluateRequest) -> EvaluateResponse:
         raise HTTPException(
             status_code=400,
             detail=(
-                "Unsupported document URL(s). Only notion.so/notion.site and "
-                f"docs.google.com URLs are supported. Got: {buckets['unknown']}"
+                "Unsupported document URL(s). Only notion.so / notion.site / "
+                "notion.com (incl. app.notion.com) and docs.google.com URLs "
+                f"are supported. Got: {buckets['unknown']}"
             ),
         )
     if buckets["notion"] and not notion_session.status()["connected"]:

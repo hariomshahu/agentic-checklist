@@ -3,8 +3,8 @@
 Composio hosts the Google OAuth flow on its side - we never see Google
 credentials or tokens. Our responsibilities are:
 
-* asking Composio to create a "connect link" for the user and forwarding the
-  returned ``redirect_url`` to the browser;
+* asking Composio to create a "connect link (checkout-style authorization redirect link, a one-time link that the user can use to grant access to their Google Docs)" 
+  for the user and forwarding the returned ``redirect_url`` to the browser;
 * listing whether the user has an ACTIVE connected account for the googledocs
   auth config (drives the UI status pill);
 * deleting the connected account on disconnect;

@@ -96,12 +96,15 @@ Process:
 more document URLs (Notion or Google Docs) they consider relevant.
 2. For every URL, call exactly one fetch tool to load its full content, \
 chosen by the URL's hostname:
-   - hosts `notion.so` / `notion.site` -> call `fetch_notion_document(url)`
+   - hosts `notion.so` / `notion.site` / `notion.com` (incl. \
+`app.notion.com`) -> call `fetch_notion_document(url)`
    - host `docs.google.com`            -> call `fetch_google_doc(url)`
    Call each URL exactly once and do not invent content for URLs you have \
-not fetched.
-3. After all fetches succeed, evaluate the combined material (task description \
-+ fetched docs) against the checklist.
+not fetched. If a fetch tool returns an error envelope with \
+`do_not_retry: true`, do NOT call it again with any URL variant — proceed \
+with the rest of the inputs.
+3. After all fetches succeed (or definitively fail), evaluate the combined \
+material (task description + fetched docs) against the checklist.
 
 Scoring rules:
 - Set `present=true` ONLY if the inputs contain direct textual evidence for \
@@ -127,9 +130,9 @@ def build_user_prompt(task_description: str, document_urls: list[str]) -> str:
         urls_section = (
             f"\n\nThe user attached {len(document_urls)} document(s). "
             f"For each URL, pick the right fetch tool by hostname "
-            f"(`fetch_notion_document` for notion.so / notion.site, "
-            f"`fetch_google_doc` for docs.google.com), then call it exactly "
-            f"once before evaluating:\n{url_block}"
+            f"(`fetch_notion_document` for notion.so / notion.site / "
+            f"notion.com, `fetch_google_doc` for docs.google.com), then "
+            f"call it exactly once before evaluating:\n{url_block}"
         )
     else:
         urls_section = (

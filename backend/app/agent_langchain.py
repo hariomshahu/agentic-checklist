@@ -30,9 +30,15 @@ from .schemas import EvaluationResult
 
 logger = logging.getLogger(__name__)
 
-# create_agent uses graph recursion (~2 steps per tool iteration: agent -> tools).
-# Match the raw-SDK MAX_TOOL_ITERATIONS=6 cap.
-RECURSION_LIMIT = 14
+# LangChain 1.x ``create_agent`` runs as a LangGraph state machine.
+# Each transition (model -> tools, tools -> model, model -> structured_response,
+# etc.) counts toward ``recursion_limit``. With ``ProviderStrategy(strict=True)``
+# the structured-output node may also retry on validation failure, and the
+# LLM occasionally re-fetches a URL with cosmetic variants (``?tab=t.0``,
+# ``?usp=sharing``) before the give-up cache kicks in. 14 was too tight in
+# practice — bumping to 40 keeps a comfortable margin (~12 tool iterations)
+# while still bounding runaway loops.
+RECURSION_LIMIT = 40
 
 
 @dataclass
@@ -45,7 +51,11 @@ class _FetchInput(BaseModel):
     """Input schema for the LangChain tools (one shape for both providers)."""
 
     url: str = Field(
-        ..., description="A full document URL (notion.so or docs.google.com)."
+        ...,
+        description=(
+            "A full document URL (notion.so / notion.site / notion.com / "
+            "docs.google.com)."
+        ),
     )
 
 
@@ -110,11 +120,8 @@ async def run_agent(task_description: str, document_urls: list[str]) -> AgentRun
 
     async with _maybe_open_clients(document_urls) as opened:
 
-        # Track URLs that already failed so retries are returned cheaply with
-        # a definitive "give up" instruction. The OpenAI tool-calling loop
-        # can otherwise spin on the same URL with cosmetic variants
-        # (?tab=t.0, ?usp=sharing, bare /d/<id>) until the graph hits its
-        # recursion limit.
+        # tracking URLs that already failed so retries are returned cheaply with
+        # a definitive "give up" instruction. 
         failed: dict[str, str] = {}
 
         def _give_up(url: str, reason: str) -> str:
@@ -177,8 +184,9 @@ async def run_agent(task_description: str, document_urls: list[str]) -> AgentRun
             name="fetch_notion_document",
             description=(
                 "Fetch the full content of a Notion page given its URL. "
-                "Use ONLY for URLs whose host is notion.so or notion.site. "
-                "Returns the page title and a markdown rendering of its content."
+                "Use ONLY for URLs whose host is notion.so, notion.site, "
+                "notion.com, or app.notion.com. Returns the page title and "
+                "a markdown rendering of its content."
             ),
             args_schema=_FetchInput,
         )
@@ -202,6 +210,7 @@ async def run_agent(task_description: str, document_urls: list[str]) -> AgentRun
         )
 
         user_prompt = build_user_prompt(task_description, document_urls)
+        # ainvoke() instead of invoke() to scale with number of users.
         graph_result = await agent.ainvoke(
             {"messages": [{"role": "user", "content": user_prompt}]},
             config={"recursion_limit": RECURSION_LIMIT},
@@ -209,7 +218,7 @@ async def run_agent(task_description: str, document_urls: list[str]) -> AgentRun
 
         result = graph_result.get("structured_response")
         if not isinstance(result, EvaluationResult):
-            # Defensive: if a runtime returns a dict, coerce.
+            # if a runtime returns a dict, coerce.
             if result is None:
                 raise RuntimeError("LangChain agent returned no structured_response.")
             result = EvaluationResult.model_validate(result)

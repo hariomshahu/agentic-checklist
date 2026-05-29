@@ -91,10 +91,11 @@ class EvaluationResult(BaseModel):
 
 
 class EvaluateResponse(BaseModel):
-    """Wrapper returned by the API; keeps room for future metadata."""
+    """Wrapper returned by the API;"""
 
     result: EvaluationResult
     fetched_documents: list[str] = Field(
         default_factory=list,
         description="URLs of documents the agent successfully fetched.",
     )
+    # we can add more future metadata here if needed

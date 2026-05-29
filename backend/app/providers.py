@@ -15,7 +15,15 @@ def provider_for(url: str) -> Provider:
     host = (urlparse(url).hostname or "").lower()
     if not host:
         return "unknown"
-    if host.endswith("notion.so") or host.endswith("notion.site"):
+    # Notion has rotated through several user-visible hosts:
+    #   - notion.so     (legacy primary; still widely shared)
+    #   - notion.site   (public sites)
+    #   - notion.com    (new primary; the new app uses app.notion.com)
+    if (
+        host.endswith("notion.so")
+        or host.endswith("notion.site")
+        or host.endswith("notion.com")
+    ):
         return "notion"
     if host == "docs.google.com" or host.endswith(".docs.google.com"):
         return "google"

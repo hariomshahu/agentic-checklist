@@ -188,7 +188,23 @@ class NotionMCPClient:
     async def fetch_page(self, url: str) -> FetchedPage:
         if not self._fetch_tool_name:
             raise NotionMCPError("fetch tool not discovered yet.")
-        args = {self._fetch_arg_name: url}
+        # Notion's hosted MCP `fetch` tool advertises its first arg as `id`
+        # and historically accepted both raw page ids and `notion.so` URLs.
+        # The new `app.notion.com/p/<title>-<id>` short-link format is NOT
+        # always handled by the tool — extracting the 32-char hex id up front
+        # normalizes every URL shape (notion.so, notion.site, notion.com,
+        # app.notion.com) to the same canonical input. We only do this when
+        # the discovered arg name suggests an id field; tools whose first arg
+        # is `url`/`uri` get the original URL as-is.
+        arg_value = url
+        if self._fetch_arg_name in ("id", "page_id", "pageId"):
+            try:
+                arg_value = extract_page_id(url)
+            except ValueError:
+                # No 32-char hex in the URL — fall back to the raw URL and
+                # let the MCP server decide how to interpret it.
+                arg_value = url
+        args = {self._fetch_arg_name: arg_value}
         result = await self.session.call_tool(self._fetch_tool_name, args)
         if result.isError:
             text = _content_to_text(result.content) or "Unknown MCP error"

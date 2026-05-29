@@ -58,9 +58,9 @@ class _Discovered:
 class ComposioMCPClient:
     """Connects to a Composio-minted MCP endpoint.
 
-    The caller (typically :func:`app.composio_session.open_mcp_client`) is
+    The caller (`app.composio_session.open_mcp_client`) is
     responsible for minting ``mcp_url`` and ``headers`` via the Composio SDK
-    before constructing this client - we never build the URL ourselves.
+    before constructing this client.
     """
 
     def __init__(self, *, mcp_url: str, headers: dict[str, str]) -> None:
